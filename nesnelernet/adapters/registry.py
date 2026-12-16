@@ -5,6 +5,8 @@ from __future__ import annotations
 from nesnelernet.adapters.base import DeviceAdapter
 from nesnelernet.adapters.http_generic import HttpGenericAdapter
 from nesnelernet.adapters.mqtt import MqttAdapter
+from nesnelernet.adapters.tapo_camera import TapoCameraAdapter
+from nesnelernet.adapters.tcl_tv import TclTvAdapter
 from nesnelernet.adapters.wol import WolAdapter
 
 
@@ -13,6 +15,8 @@ class AdapterRegistry:
 
     def __init__(self) -> None:
         self._adapters: dict[str, DeviceAdapter] = {}
+        self.register(TapoCameraAdapter())
+        self.register(TclTvAdapter())
         self.register(HttpGenericAdapter())
         self.register(WolAdapter())
         self.register(MqttAdapter())

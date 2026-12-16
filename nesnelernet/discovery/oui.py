@@ -84,6 +84,18 @@ OUI_VENDORS: dict[str, str] = {
     "3C:15:C2": "Apple",
     "A4:83:E7": "Apple",
     "F0:18:98": "Apple",
+    # TCL Smart TV (TCL / TTE Technology)
+    "00:1D:C9": "TCL Electronics",
+    "18:4F:32": "TCL Electronics",
+    "24:62:78": "TCL Electronics",
+    "38:A4:ED": "TCL Electronics",
+    "4C:17:44": "TCL Electronics",
+    "68:9E:19": "TCL Electronics",
+    "74:3E:2B": "TCL Electronics",
+    "88:E7:12": "TCL Electronics",
+    "A8:82:00": "TCL Electronics",
+    "C8:16:BD": "TCL Electronics",
+    "D4:3A:2C": "TCL Electronics",
     # Cameras (Hikvision, Dahua, Reolink)
     "28:57:BE": "Hikvision",
     "44:19:B6": "Hikvision",

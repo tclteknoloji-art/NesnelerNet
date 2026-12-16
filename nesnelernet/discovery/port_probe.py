@@ -13,12 +13,16 @@ IOT_PORTS: dict[int, str] = {
     443: "https",
     554: "rtsp-camera",
     1883: "mqtt",
+    2020: "onvif-camera",
     5000: "upnp/synology",
+    5555: "android-tv-adb",
     6053: "esphome-api",
+    6466: "android-tv-remote",
     6668: "tuya-local",
     8008: "chromecast",
     8080: "http-alt",
     8123: "home-assistant",
+    8800: "tapo-camera-api",
     8883: "mqtt-tls",
     9999: "tp-link-kasa",
     55443: "yeelight",
@@ -75,8 +79,18 @@ def classify_device(
         caps = ["ping", "http_info"] if (80 in ports or 443 in ports) else ["ping"]
         return DeviceCategory.ROUTER, "http_generic", caps
 
+    # TP-Link Tapo Kameralar (RTSP 554 + ONVIF 2020 veya Tapo 8800 / vendor Tapo)
+    if (2020 in ports or 8800 in ports) or (
+        554 in ports and ("tapo" in v or "tp-link" in v or "tapo" in h)
+    ):
+        return (
+            DeviceCategory.CAMERA,
+            "tapo_camera",
+            ["ping", "camera_info", "rtsp_urls", "ptz_move", "snapshot"],
+        )
+
     if 554 in ports or any(k in v for k in ("hikvision", "dahua", "reolink")):
-        return DeviceCategory.CAMERA, "http_generic", ["ping", "http_info", "rtsp_stream"]
+        return DeviceCategory.CAMERA, "tapo_camera", ["ping", "camera_info", "rtsp_urls", "snapshot"]
 
     if 6053 in ports or "_esphomelib" in svc_blob or "espressif" in v or "esp32" in h or "esp8266" in h:
         adapter = "mqtt" if (1883 in ports or "_mqtt" in svc_blob) else "http_generic"
@@ -95,6 +109,21 @@ def classify_device(
     ):
         return DeviceCategory.SMART_PLUG, "http_generic", ["ping", "http_info", "power_toggle"]
 
+    # TCL / Android TV / Google TV
+    if (
+        "tcl" in v
+        or "tcl" in h
+        or "tcl" in svc_blob
+        or 6466 in ports
+        or 5555 in ports
+        or "_androidtvremote" in svc_blob
+    ):
+        return (
+            DeviceCategory.SMART_TV,
+            "tcl_tv",
+            ["ping", "power_on", "tv_info", "launch_app", "remote_key"],
+        )
+
     if (
         8008 in ports
         or "_googlecast" in svc_blob
@@ -102,7 +131,7 @@ def classify_device(
         or "mediarenderer" in svc_blob
         or any(k in v for k in ("samsung", "lg electronics", "google / chromecast"))
     ):
-        return DeviceCategory.SMART_TV, "wol", ["ping", "wake_on_lan", "http_info"]
+        return DeviceCategory.SMART_TV, "tcl_tv", ["ping", "power_on", "tv_info", "launch_app"]
 
     if "roborock" in v or "xiaomi" in v or "_miio" in svc_blob:
         return DeviceCategory.SMART_APPLIANCE, "http_generic", ["ping", "http_info"]

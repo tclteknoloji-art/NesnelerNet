@@ -278,11 +278,26 @@
       </div>
       <div class="form-row">
         <label>Sürücü (Adapter)</label>
-        <select id="edit-adapter">
+        <select id="edit-adapter" onchange="toggleCameraFields()">
+          <option value="tapo_camera">tapo_camera (TP-Link Tapo Kamera — ONVIF PTZ &amp; RTSP)</option>
+          <option value="tcl_tv">tcl_tv (TCL Android / Google TV — WoL, Cast, Kumanda)</option>
           <option value="http_generic">http_generic (HTTP / REST / Shelly / Tasmota / ESP32)</option>
           <option value="wol">wol (Ping &amp; Wake-on-LAN)</option>
           <option value="mqtt">mqtt (MQTT Broker)</option>
         </select>
+      </div>
+      <div id="camera-auth-fields" style="display:none; border-top:1px solid var(--border); padding-top:10px; margin-top:6px;">
+        <div style="font-size:0.78rem; color:var(--muted); margin-bottom:8px;">
+          Tapo Uygulaması → Kamera Ayarları → Gelişmiş Ayarlar → Kamera Hesabı
+        </div>
+        <div class="form-row">
+          <label>Kamera Kullanıcı Adı</label>
+          <input id="edit-cam-user" placeholder="Örn: evkamera" autocomplete="off" />
+        </div>
+        <div class="form-row">
+          <label>Kamera Şifresi</label>
+          <input id="edit-cam-pass" type="password" placeholder="Değiştirmek için girin" autocomplete="new-password" />
+        </div>
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
         <button type="button" onclick="document.getElementById('edit-dialog').close()">İptal</button>
@@ -374,8 +389,49 @@
       grid.innerHTML = filtered.map(d => {
         const title = d.custom_name || d.hostname || d.vendor || d.ip;
         const portsHtml = (d.open_ports || []).map(p => `<span class="port-tag">TCP/${p}</span>`).join("");
+        const activeAdapter = d.adapter || d.suggested_adapter || "http_generic";
+        const isTapoCam = activeAdapter === "tapo_camera" || d.category === "camera";
+        const isTclTv = activeAdapter === "tcl_tv" || d.category === "smart_tv";
         const hasPower = (d.capabilities || []).includes("power_toggle");
         const hasWol = (d.capabilities || []).includes("wake_on_lan") && d.mac;
+        const safeDomId = d.id.replace(/[^a-zA-Z0-9]/g, "_");
+
+        let specialControls = "";
+        if (isTapoCam) {
+          specialControls = `
+            <div id="snap-wrap-${safeDomId}" style="display:none;">
+              <img id="snap-img-${safeDomId}" alt="Kamera karesi" style="width:100%; border-radius:8px; border:1px solid var(--border);" />
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+              <button class="small primary" onclick="sendCmd('${d.id}', 'snapshot', 'tapo_camera', {}, '${safeDomId}')">Canlı Kare</button>
+              <button class="small" onclick="sendCmd('${d.id}', 'camera_info', 'tapo_camera')">ONVIF Bilgi</button>
+              <button class="small" onclick="sendCmd('${d.id}', 'rtsp_urls', 'tapo_camera')">RTSP</button>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:5px;">
+              <button class="small" title="Sola döndür" onclick="sendCmd('${d.id}', 'ptz_move', 'tapo_camera', {direction:'left'})">◀ Sol</button>
+              <button class="small" title="Yukarı" onclick="sendCmd('${d.id}', 'ptz_move', 'tapo_camera', {direction:'up'})">▲ Yukarı</button>
+              <button class="small" title="Aşağı" onclick="sendCmd('${d.id}', 'ptz_move', 'tapo_camera', {direction:'down'})">▼ Aşağı</button>
+              <button class="small" title="Sağa döndür" onclick="sendCmd('${d.id}', 'ptz_move', 'tapo_camera', {direction:'right'})">Sağ ▶</button>
+            </div>
+          `;
+        } else if (isTclTv) {
+          specialControls = `
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button class="small primary" onclick="sendCmd('${d.id}', 'power_on', 'tcl_tv')">TV Aç (WoL)</button>
+              <button class="small" onclick="sendCmd('${d.id}', 'tv_info', 'tcl_tv')">TV Bilgi</button>
+              <button class="small" onclick="sendCmd('${d.id}', 'launch_app', 'tcl_tv', {app:'youtube'})">YouTube</button>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:5px;">
+              <button class="small" onclick="sendCmd('${d.id}', 'remote_key', 'tcl_tv', {key:'volume_down'})">Ses -</button>
+              <button class="small" onclick="sendCmd('${d.id}', 'remote_key', 'tcl_tv', {key:'volume_up'})">Ses +</button>
+              <button class="small" onclick="sendCmd('${d.id}', 'remote_key', 'tcl_tv', {key:'mute'})">Sessiz</button>
+              <button class="small" onclick="sendCmd('${d.id}', 'remote_key', 'tcl_tv', {key:'home'})">Ana Ekran</button>
+              <button class="small" onclick="sendCmd('${d.id}', 'remote_key', 'tcl_tv', {key:'back'})">Geri</button>
+              <button class="small" onclick="sendCmd('${d.id}', 'remote_key', 'tcl_tv', {key:'play_pause'})">⏯</button>
+            </div>
+          `;
+        }
+
         return `
           <article class="card">
             <div class="card-head">
@@ -392,14 +448,15 @@
               <div><span>IP Adresi</span>${escapeHtml(d.ip)}</div>
               <div><span>MAC Adresi</span>${escapeHtml(d.mac || "-")}</div>
               <div><span>Kategori</span>${escapeHtml(CATEGORY_LABELS[d.category] || d.category)}</div>
-              <div><span>Sürücü</span>${escapeHtml(d.adapter || d.suggested_adapter || "-")}</div>
+              <div><span>Sürücü</span>${escapeHtml(activeAdapter)}</div>
             </div>
             ${portsHtml ? `<div class="ports">${portsHtml}</div>` : ""}
+            ${specialControls}
             <div class="card-actions">
               <button class="small" onclick="sendCmd('${d.id}', 'ping')">Ping</button>
-              <button class="small" onclick="sendCmd('${d.id}', 'http_info', 'http_generic')">HTTP Bilgi</button>
+              ${!isTapoCam && !isTclTv ? `<button class="small" onclick="sendCmd('${d.id}', 'http_info', 'http_generic')">HTTP Bilgi</button>` : ""}
               ${hasPower ? `<button class="small primary" onclick="sendCmd('${d.id}', 'power_toggle', 'http_generic')">Aç / Kapat</button>` : ""}
-              ${hasWol ? `<button class="small" onclick="sendCmd('${d.id}', 'wake_on_lan', 'wol')">Uyandır (WoL)</button>` : ""}
+              ${hasWol && !isTclTv ? `<button class="small" onclick="sendCmd('${d.id}', 'wake_on_lan', 'wol')">Uyandır (WoL)</button>` : ""}
               <button class="small" onclick="openEdit('${d.id}')">Düzenle</button>
             </div>
           </article>
@@ -434,19 +491,33 @@
       }
     }
 
-    async function sendCmd(deviceId, command, adapter = null) {
+    async function sendCmd(deviceId, command, adapter = null, params = {}, safeDomId = null) {
       addLog(`Komut gönderiliyor: ${deviceId} -> ${command}`, "info");
       try {
         const res = await fetch(`/api/devices/${encodeURIComponent(deviceId)}/command`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ command, adapter }),
+          body: JSON.stringify({ command, adapter, params }),
         });
         const data = await res.json();
         addLog(`${data.adapter}/${data.command}: ${data.message}`, data.success ? "ok" : "err");
+        if (command === "snapshot" && data.success && data.data && data.data.image_base64 && safeDomId) {
+          const wrap = document.getElementById(`snap-wrap-${safeDomId}`);
+          const img = document.getElementById(`snap-img-${safeDomId}`);
+          if (wrap && img) {
+            img.src = `data:image/jpeg;base64,${data.data.image_base64}`;
+            wrap.style.display = "block";
+          }
+        }
       } catch (e) {
         addLog(`Komut hatası: ${e}`, "err");
       }
+    }
+
+    function toggleCameraFields() {
+      const sel = document.getElementById("edit-adapter").value;
+      document.getElementById("camera-auth-fields").style.display =
+        sel === "tapo_camera" ? "block" : "none";
     }
 
     function openEdit(deviceId) {
@@ -456,17 +527,30 @@
       document.getElementById("edit-name").value = d.custom_name || "";
       document.getElementById("edit-room").value = d.room || "";
       document.getElementById("edit-adapter").value = d.adapter || d.suggested_adapter || "http_generic";
+      document.getElementById("edit-cam-user").value = (d.adapter_config && d.adapter_config.username) || "";
+      document.getElementById("edit-cam-pass").value = "";
+      toggleCameraFields();
       document.getElementById("edit-dialog").showModal();
     }
 
     document.getElementById("edit-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = document.getElementById("edit-id").value;
+      const existing = devices.find(x => x.id === id);
+      const adapterVal = document.getElementById("edit-adapter").value;
       const payload = {
         custom_name: document.getElementById("edit-name").value.trim() || null,
         room: document.getElementById("edit-room").value.trim() || null,
-        adapter: document.getElementById("edit-adapter").value,
+        adapter: adapterVal,
       };
+      if (adapterVal === "tapo_camera") {
+        const cfg = Object.assign({}, (existing && existing.adapter_config) || {});
+        const u = document.getElementById("edit-cam-user").value.trim();
+        const p = document.getElementById("edit-cam-pass").value;
+        if (u) cfg.username = u;
+        if (p) cfg.password = p;
+        payload.adapter_config = cfg;
+      }
       const res = await fetch(`/api/devices/${encodeURIComponent(id)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },

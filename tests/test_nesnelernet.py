@@ -46,13 +46,23 @@ def test_device_classification() -> None:
 
     cat3, adapter3, _ = classify_device(
         is_gateway=False,
-        vendor="LG Electronics",
-        hostname="lg-tv",
-        open_ports=[8008],
+        vendor="TCL Electronics",
+        hostname="tcl-tv",
+        open_ports=[6466, 8008],
         services=[],
     )
     assert cat3 == DeviceCategory.SMART_TV
-    assert adapter3 == "wol"
+    assert adapter3 == "tcl_tv"
+
+    cat4, adapter4, _ = classify_device(
+        is_gateway=False,
+        vendor="TP-Link / Tapo",
+        hostname="tapo-c210",
+        open_ports=[554, 2020],
+        services=[],
+    )
+    assert cat4 == DeviceCategory.CAMERA
+    assert adapter4 == "tapo_camera"
 
 
 def test_api_demo_scan_update_and_storage(tmp_path: Path) -> None:
@@ -99,7 +109,17 @@ def test_api_demo_scan_update_and_storage(tmp_path: Path) -> None:
     assert client.get("/manifest.json").status_code == 200
     assert client.get("/icon.svg").status_code == 200
 
-    # Adaptörler listelenmeli
+    # Adaptörler listelenmeli (Tapo Kamera ve TCL TV dahil)
     adapters = client.get("/api/adapters").json()
     names = {a["name"] for a in adapters}
-    assert {"http_generic", "wol", "mqtt"}.issubset(names)
+    assert {"tapo_camera", "tcl_tv", "http_generic", "wol", "mqtt"}.issubset(names)
+
+    # Tapo kamera RTSP URL komutu
+    cam = next(d for d in devices if d["adapter"] == "tapo_camera")
+    rtsp_resp = client.post(
+        f"/api/devices/{cam['id']}/command",
+        json={"command": "rtsp_urls", "adapter": "tapo_camera"},
+    )
+    assert rtsp_resp.status_code == 200
+    assert rtsp_resp.json()["success"] is True
+    assert "rtsp://" in rtsp_resp.json()["data"]["hd_masked"]

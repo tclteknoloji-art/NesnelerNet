@@ -12,6 +12,8 @@ SMART_MDNS_SERVICES: list[str] = [
     "_http._tcp.local.",
     "_hap._tcp.local.",
     "_googlecast._tcp.local.",
+    "_androidtvremote2._tcp.local.",
+    "_androidtvremote._tcp.local.",
     "_airplay._tcp.local.",
     "_esphomelib._tcp.local.",
     "_mqtt._tcp.local.",
