@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="NesnelerNet" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <title>NesnelerNet — Ev Ağı &amp; IoT Yönetim Merkezi</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a30;
+      --panel-2: #18233f;
+      --border: #263459;
+      --text: #e6edf8;
+      --muted: #8fa3c7;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #162244 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 16, 32, 0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-weight: 800; color: #081020;
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; }
+    .brand p { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 9px 15px;
+      border-radius: 9px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); transform: translateY(-1px); }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06101f;
+      border: none;
+    }
+    button.primary:disabled { opacity: 0.55; cursor: wait; }
+    button.small { padding: 6px 11px; font-size: 0.8rem; }
+    main { max-width: 1280px; margin: 0 auto; padding: 24px 28px 48px; }
+    .net-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .stat-card .label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-card .value { margin-top: 6px; font-size: 1.05rem; font-weight: 700; }
+    .status-banner {
+      display: none;
+      margin-bottom: 18px;
+      padding: 11px 16px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+      font-size: 0.9rem;
+    }
+    .status-banner.show { display: block; }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      align-items: center;
+    }
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .chip.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); color: var(--text); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s ease;
+    }
+    .card:hover { border-color: var(--accent); }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .card-title { font-weight: 700; font-size: 1rem; margin: 0; }
+    .card-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge.online { background: rgba(34, 197, 94, 0.15); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+    .badge.offline { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .badge.gw { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+    .meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      font-size: 0.8rem;
+      background: rgba(11, 16, 32, 0.45);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .meta span { color: var(--muted); display: block; font-size: 0.72rem; }
+    .ports { display: flex; flex-wrap: wrap; gap: 5px; }
+    .port-tag {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--panel-2);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; padding-top: 6px; }
+    .empty {
+      text-align: center;
+      padding: 48px 20px;
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+      color: var(--muted);
+    }
+    .log-panel {
+      margin-top: 28px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .log-panel h3 { margin: 0 0 10px; font-size: 0.95rem; }
+    .log-list {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      max-height: 200px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .log-item { padding: 6px 10px; border-radius: 8px; background: rgba(11, 16, 32, 0.55); }
+    .log-item.ok { border-left: 3px solid var(--green); }
+    .log-item.err { border-left: 3px solid var(--red); }
+    .log-item.info { border-left: 3px solid var(--accent); }
+    dialog {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      width: min(460px, 92vw);
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+    .form-row { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .form-row label { font-size: 0.8rem; color: var(--muted); }
+    .form-row input, .form-row select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">NN</div>
+      <div>
+        <h1>NesnelerNet</h1>
+        <p>Modüler Yerel Ağ Keşif &amp; IoT Yönetim Merkezi</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btn-scan" class="primary" onclick="triggerScan(false)">Ev Ağını Tara</button>
+      <button id="btn-demo" onclick="triggerScan(true)">Demo Tarama</button>
+      <a href="/docs" target="_blank" style="text-decoration:none;"><button type="button">API Docs</button></a>
+    </div>
+  </header>
+
+  <main>
+    <div id="status-banner" class="status-banner"></div>
+
+    <section class="net-bar">
+      <div class="stat-card">
+        <div class="label">Modem (Gateway)</div>
+        <div id="net-gateway" class="value">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Yerel IP / Alt Ağ</div>
+        <div id="net-local" class="value">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Tespit Edilen Cihaz</div>
+        <div id="stat-total" class="value">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Canlı Bağlantı (WS)</div>
+        <div id="ws-status" class="value" style="color: var(--amber);">Bağlanıyor...</div>
+      </div>
+    </section>
+
+    <div id="filters" class="filters"></div>
+    <section id="device-grid" class="grid"></section>
+
+    <section class="log-panel">
+      <h3>Canlı Olay &amp; Komut Günlüğü</h3>
+      <div id="log-list" class="log-list"></div>
+    </section>
+  </main>
+
+  <dialog id="edit-dialog">
+    <h3 style="margin-top:0;">Cihaz Ayarları</h3>
+    <form id="edit-form" method="dialog">
+      <input type="hidden" id="edit-id" />
+      <div class="form-row">
+        <label>Özel İsim</label>
+        <input id="edit-name" placeholder="Örn: Salon Akıllı Priz" />
+      </div>
+      <div class="form-row">
+        <label>Oda / Konum</label>
+        <input id="edit-room" placeholder="Örn: Salon, Balkon, Çalışma Odası" />
+      </div>
+      <div class="form-row">
+        <label>Sürücü (Adapter)</label>
+        <select id="edit-adapter">
+          <option value="http_generic">http_generic (HTTP / REST / Shelly / Tasmota / ESP32)</option>
+          <option value="wol">wol (Ping &amp; Wake-on-LAN)</option>
+          <option value="mqtt">mqtt (MQTT Broker)</option>
+        </select>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+        <button type="button" onclick="document.getElementById('edit-dialog').close()">İptal</button>
+        <button type="submit" class="primary">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const CATEGORY_LABELS = {
+      all: "Tümü",
+      router: "Modem / Router",
+      smart_plug: "Akıllı Priz",
+      smart_light: "Akıllı Aydınlatma",
+      iot_mcu: "ESP32 / IoT",
+      smart_tv: "Smart TV",
+      camera: "Kamera",
+      smart_appliance: "Akıllı Ev Aleti",
+      computer: "Bilgisayar",
+      mobile: "Mobil",
+      unknown: "Diğer",
+    };
+
+    let devices = [];
+    let activeFilter = "all";
+
+    function addLog(text, level = "info") {
+      const list = document.getElementById("log-list");
+      const el = document.createElement("div");
+      el.className = `log-item ${level}`;
+      const time = new Date().toLocaleTimeString("tr-TR");
+      el.textContent = `[${time}] ${text}`;
+      list.prepend(el);
+    }
+
+    function setBanner(msg) {
+      const b = document.getElementById("status-banner");
+      if (!msg) { b.classList.remove("show"); return; }
+      b.textContent = msg;
+      b.classList.add("show");
+    }
+
+    async function loadNetwork() {
+      const res = await fetch("/api/network");
+      const info = await res.json();
+      document.getElementById("net-gateway").textContent = info.gateway_ip || "Tespit edilemedi";
+      document.getElementById("net-local").textContent = `${info.local_ip} (${info.subnet_cidr})`;
+    }
+
+    async function loadDevices() {
+      const res = await fetch("/api/devices");
+      devices = await res.json();
+      renderFilters();
+      renderDevices();
+    }
+
+    function renderFilters() {
+      const counts = { all: devices.length };
+      for (const d of devices) {
+        counts[d.category] = (counts[d.category] || 0) + 1;
+      }
+      const container = document.getElementById("filters");
+      container.innerHTML = "";
+      for (const [key, label] of Object.entries(CATEGORY_LABELS)) {
+        if (key !== "all" && !counts[key]) continue;
+        const btn = document.createElement("button");
+        btn.className = `chip ${activeFilter === key ? "active" : ""}`;
+        btn.textContent = `${label} (${counts[key] || 0})`;
+        btn.onclick = () => { activeFilter = key; renderFilters(); renderDevices(); };
+        container.appendChild(btn);
+      }
+    }
+
+    function renderDevices() {
+      const online = devices.filter(d => d.status === "online").length;
+      document.getElementById("stat-total").textContent = `${online} çevrimiçi / ${devices.length} toplam`;
+
+      const grid = document.getElementById("device-grid");
+      const filtered = activeFilter === "all" ? devices : devices.filter(d => d.category === activeFilter);
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty" style="grid-column:1/-1;">
+          <h3>Henüz cihaz tespit edilmedi</h3>
+          <p>Ev ağındaki modem ve bağlı akıllı cihazları bulmak için yukarıdan <strong>Ev Ağını Tara</strong> veya <strong>Demo Tarama</strong> butonuna tıklayın.</p>
+        </div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(d => {
+        const title = d.custom_name || d.hostname || d.vendor || d.ip;
+        const portsHtml = (d.open_ports || []).map(p => `<span class="port-tag">TCP/${p}</span>`).join("");
+        const hasPower = (d.capabilities || []).includes("power_toggle");
+        const hasWol = (d.capabilities || []).includes("wake_on_lan") && d.mac;
+        return `
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h4 class="card-title">${escapeHtml(title)}</h4>
+                <div class="card-sub">${escapeHtml(d.vendor || "Bilinmeyen Üretici")}${d.room ? " · " + escapeHtml(d.room) : ""}</div>
+              </div>
+              <div style="display:flex; gap:5px;">
+                ${d.is_gateway ? '<span class="badge gw">Modem</span>' : ''}
+                <span class="badge ${d.status}">${d.status === "online" ? "Çevrimiçi" : "Çevrimdışı"}</span>
+              </div>
+            </div>
+            <div class="meta">
+              <div><span>IP Adresi</span>${escapeHtml(d.ip)}</div>
+              <div><span>MAC Adresi</span>${escapeHtml(d.mac || "-")}</div>
+              <div><span>Kategori</span>${escapeHtml(CATEGORY_LABELS[d.category] || d.category)}</div>
+              <div><span>Sürücü</span>${escapeHtml(d.adapter || d.suggested_adapter || "-")}</div>
+            </div>
+            ${portsHtml ? `<div class="ports">${portsHtml}</div>` : ""}
+            <div class="card-actions">
+              <button class="small" onclick="sendCmd('${d.id}', 'ping')">Ping</button>
+              <button class="small" onclick="sendCmd('${d.id}', 'http_info', 'http_generic')">HTTP Bilgi</button>
+              ${hasPower ? `<button class="small primary" onclick="sendCmd('${d.id}', 'power_toggle', 'http_generic')">Aç / Kapat</button>` : ""}
+              ${hasWol ? `<button class="small" onclick="sendCmd('${d.id}', 'wake_on_lan', 'wol')">Uyandır (WoL)</button>` : ""}
+              <button class="small" onclick="openEdit('${d.id}')">Düzenle</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
+    }
+
+    async function triggerScan(demo) {
+      const btn = document.getElementById("btn-scan");
+      btn.disabled = true;
+      setBanner(demo ? "Demo ev ağı taraması başlatılıyor..." : "Yerel ağ taranıyor (ARP + mDNS + SSDP + Port parmak izi)...");
+      try {
+        const res = await fetch("/api/scan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ demo }),
+        });
+        const data = await res.json();
+        devices = data.devices || [];
+        renderFilters();
+        renderDevices();
+        addLog(`Tarama tamamlandı: ${data.summary.online_count} çevrimiçi cihaz (${data.summary.subnet_cidr})`, "ok");
+      } catch (e) {
+        addLog(`Tarama hatası: ${e}`, "err");
+      } finally {
+        btn.disabled = false;
+        setBanner("");
+      }
+    }
+
+    async function sendCmd(deviceId, command, adapter = null) {
+      addLog(`Komut gönderiliyor: ${deviceId} -> ${command}`, "info");
+      try {
+        const res = await fetch(`/api/devices/${encodeURIComponent(deviceId)}/command`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ command, adapter }),
+        });
+        const data = await res.json();
+        addLog(`${data.adapter}/${data.command}: ${data.message}`, data.success ? "ok" : "err");
+      } catch (e) {
+        addLog(`Komut hatası: ${e}`, "err");
+      }
+    }
+
+    function openEdit(deviceId) {
+      const d = devices.find(x => x.id === deviceId);
+      if (!d) return;
+      document.getElementById("edit-id").value = d.id;
+      document.getElementById("edit-name").value = d.custom_name || "";
+      document.getElementById("edit-room").value = d.room || "";
+      document.getElementById("edit-adapter").value = d.adapter || d.suggested_adapter || "http_generic";
+      document.getElementById("edit-dialog").showModal();
+    }
+
+    document.getElementById("edit-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("edit-id").value;
+      const payload = {
+        custom_name: document.getElementById("edit-name").value.trim() || null,
+        room: document.getElementById("edit-room").value.trim() || null,
+        adapter: document.getElementById("edit-adapter").value,
+      };
+      const res = await fetch(`/api/devices/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        document.getElementById("edit-dialog").close();
+        await loadDevices();
+        addLog(`Cihaz güncellendi: ${id}`, "ok");
+      }
+    });
+
+    function connectWs() {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      const ws = new WebSocket(`${proto}://${location.host}/ws`);
+      const wsEl = document.getElementById("ws-status");
+      ws.onopen = () => {
+        wsEl.textContent = "Bağlı";
+        wsEl.style.color = "var(--green)";
+      };
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "scan.progress") {
+          setBanner(msg.payload.message);
+        } else if (msg.type === "scan.completed") {
+          setBanner("");
+          devices = msg.payload.devices || devices;
+          renderFilters();
+          renderDevices();
+        }
+      };
+      ws.onclose = () => {
+        wsEl.textContent = "Yeniden bağlanıyor...";
+        wsEl.style.color = "var(--amber)";
+        setTimeout(connectWs, 3000);
+      };
+    }
+
+    loadNetwork();
+    loadDevices();
+    connectWs();
+  </script>
+</body>
+</html>
